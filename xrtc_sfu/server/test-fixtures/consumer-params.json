@@ -1,0 +1,214 @@
+{
+  "videoConsumer": {
+    "id": "65f38fa4-5ed6-495f-b77d-1400e0f36296",
+    "kind": "video",
+    "rtpParameters": {
+      "codecs": [
+        {
+          "mimeType": "video/H264",
+          "payloadType": 101,
+          "clockRate": 90000,
+          "parameters": {
+            "level-asymmetry-allowed": 1,
+            "packetization-mode": 1,
+            "profile-level-id": "42e01f"
+          },
+          "rtcpFeedback": [
+            {
+              "type": "nack",
+              "parameter": ""
+            },
+            {
+              "type": "nack",
+              "parameter": "pli"
+            },
+            {
+              "type": "ccm",
+              "parameter": "fir"
+            },
+            {
+              "type": "transport-cc",
+              "parameter": ""
+            }
+          ]
+        },
+        {
+          "mimeType": "video/rtx",
+          "payloadType": 102,
+          "clockRate": 90000,
+          "parameters": {
+            "apt": 101
+          },
+          "rtcpFeedback": []
+        }
+      ],
+      "headerExtensions": [
+        {
+          "uri": "urn:ietf:params:rtp-hdrext:sdes:mid",
+          "id": 1,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.webrtc.org/experiments/rtp-hdrext/abs-send-time",
+          "id": 4,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01",
+          "id": 5,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "urn:3gpp:video-orientation",
+          "id": 8,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.webrtc.org/experiments/rtp-hdrext/abs-capture-time",
+          "id": 9,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.webrtc.org/experiments/rtp-hdrext/playout-delay",
+          "id": 10,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "urn:mediasoup:params:rtp-hdrext:packet-id",
+          "id": 11,
+          "encrypt": false,
+          "parameters": {}
+        }
+      ],
+      "encodings": [
+        {
+          "ssrc": 738341941,
+          "rtx": {
+            "ssrc": 738341942
+          }
+        }
+      ],
+      "rtcp": {
+        "cname": "web-cname",
+        "reducedSize": true
+      },
+      "mid": "0"
+    }
+  },
+  "audioConsumer": {
+    "id": "591ceb27-f4ef-4a39-a651-55ef3a1656de",
+    "kind": "audio",
+    "rtpParameters": {
+      "codecs": [
+        {
+          "mimeType": "audio/opus",
+          "payloadType": 100,
+          "clockRate": 48000,
+          "channels": 2,
+          "parameters": {},
+          "rtcpFeedback": [
+            {
+              "type": "transport-cc",
+              "parameter": ""
+            }
+          ]
+        }
+      ],
+      "headerExtensions": [
+        {
+          "uri": "urn:ietf:params:rtp-hdrext:sdes:mid",
+          "id": 1,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.ietf.org/id/draft-holmer-rmcat-transport-wide-cc-extensions-01",
+          "id": 5,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "urn:ietf:params:rtp-hdrext:ssrc-audio-level",
+          "id": 6,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.webrtc.org/experiments/rtp-hdrext/abs-capture-time",
+          "id": 9,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "http://www.webrtc.org/experiments/rtp-hdrext/playout-delay",
+          "id": 10,
+          "encrypt": false,
+          "parameters": {}
+        },
+        {
+          "uri": "urn:mediasoup:params:rtp-hdrext:packet-id",
+          "id": 11,
+          "encrypt": false,
+          "parameters": {}
+        }
+      ],
+      "encodings": [
+        {
+          "ssrc": 397650198
+        }
+      ],
+      "rtcp": {
+        "cname": "web-cname",
+        "reducedSize": true
+      },
+      "mid": "1"
+    }
+  },
+  "transportIce": {
+    "usernameFragment": "ytkas0bcgh4jm58r2qncige8rxtlfm0m",
+    "password": "3tfih635d5ga9832q5gem56uqj9uyv1g",
+    "iceLite": true
+  },
+  "transportCandidates": [
+    {
+      "foundation": "udpcandidate",
+      "priority": 1076302079,
+      "ip": "192.168.1.112",
+      "address": "192.168.1.112",
+      "protocol": "udp",
+      "port": 40166,
+      "type": "host"
+    }
+  ],
+  "transportDtls": {
+    "fingerprints": [
+      {
+        "algorithm": "sha-1",
+        "value": "9B:9B:C3:3C:87:7A:CF:3F:AB:70:70:A5:AB:49:B7:43:45:76:E8:E1"
+      },
+      {
+        "algorithm": "sha-224",
+        "value": "00:49:6B:23:B4:33:99:C2:9B:28:91:FF:C2:5E:5F:B1:57:01:10:FC:9F:68:E1:73:15:46:A9:72"
+      },
+      {
+        "algorithm": "sha-256",
+        "value": "31:29:FE:9D:2D:A2:A2:75:23:E8:27:A3:C1:45:36:10:79:8D:78:8E:DE:C1:CC:92:7E:86:FE:57:AA:4D:D0:35"
+      },
+      {
+        "algorithm": "sha-384",
+        "value": "15:25:DF:AA:66:00:24:A5:58:40:E3:D2:31:CD:05:F6:6F:A4:E3:D7:C0:DA:32:AF:D4:2E:D7:91:78:7B:1F:B3:F2:C9:61:79:3D:4C:B5:8A:06:44:E5:85:52:99:4C:6C"
+      },
+      {
+        "algorithm": "sha-512",
+        "value": "61:93:A1:AB:54:8B:B5:32:C1:F1:1B:23:C5:72:5C:F4:B6:AA:2B:0D:D9:EC:0C:C0:73:91:C0:9A:CD:3E:8B:5E:A8:4F:20:C5:3A:DF:93:C5:0C:B3:F9:A7:75:31:5E:D0:CF:EE:1B:30:80:D9:1A:09:40:FF:E0:7D:31:BC:B6:AB"
+      }
+    ],
+    "role": "server"
+  }
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>xrtc_sfu web 端</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">xrtc_sfu · mediasoup</div>
+    <div class="meta">
+      房间 <b id="room">-</b> · 名字 <b id="name">-</b> ·
+      状态 <b id="status">init</b>
+      <button id="btn-leave" hidden>退出</button>
+      <button id="btn-reconnect" hidden>重连</button>
+    </div>
+  </header>
+
+  <!-- 登录面板：URL 带 room/name/token/server 任一参数时跳过直进入房
+       （邀请链接、自动化场景）；?login=1 强制显示本面板。 -->
+  <section id="login" class="login">
+    <form id="lg-form" class="login-card">
+      <h1>加入房间</h1>
+      <label>服务器
+        <input id="lg-server" type="text" spellcheck="false" autocomplete="off" />
+      </label>
+      <label>房间
+        <input id="lg-room" type="text" autocomplete="off" />
+      </label>
+      <label>用户名
+        <input id="lg-name" type="text" autocomplete="off" />
+      </label>
+      <label>Token
+        <input id="lg-token" type="text" spellcheck="false" autocomplete="off" />
+      </label>
+      <label class="login-remember">
+        <input type="checkbox" id="lg-remember" /> 记住以上输入
+      </label>
+      <div class="login-actions">
+        <button type="submit" id="lg-join">加入房间</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="controls app-section" hidden>
+    <div class="control-row">
+      <button id="btn-cam" title="getUserMedia 720p/2.5Mbps">摄像头+麦克风</button>
+      <button id="btn-screen" title="getDisplayMedia">共享屏幕</button>
+      <button id="btn-fake" title="内置测试源，无需权限">测试源</button>
+      <button id="btn-stop" disabled>停止发布</button>
+      <label class="autosub">
+        <input type="checkbox" id="autosub" checked /> 自动订阅
+      </label>
+      <button id="btn-dc-toggle" class="dc-toggle" type="button" aria-expanded="false" aria-controls="dc-drawer">
+        DataChannel<span id="dc-badge" class="dc-badge" hidden>0</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="bar app-section" hidden>
+    <div class="members-title">成员：</div>
+    <div id="memberlist" class="memberlist"></div>
+    <div id="local">producers=0 consumers=0</div>
+  </section>
+
+  <main class="app-section" hidden>
+    <div id="focus" class="focus" hidden></div>
+    <div id="grid" class="grid" aria-label="远端视频网格"></div>
+  </main>
+
+  <details class="logbox app-section" hidden>
+    <summary>信令日志</summary>
+    <pre id="log"></pre>
+  </details>
+
+  <aside id="dc-drawer" class="dc-drawer" hidden aria-label="DataChannel 面板">
+    <div class="dc-head">
+      <span class="dc-title">DataChannel</span>
+      <span id="dc-state" class="dc-state">未开通</span>
+      <button id="btn-dc-close" type="button" title="收起面板">×</button>
+    </div>
+    <div class="dc-setup">
+      <input id="dc-label" type="text" value="chat" placeholder="通道名" autocomplete="off" />
+      <button id="btn-dc-open" type="button" title="发布一条 negotiated DataChannel（需先发布音视频）">开通通道</button>
+    </div>
+    <pre id="dc-log" class="dc-log"></pre>
+    <div class="dc-input-row">
+      <input id="dc-msg" type="text" placeholder="请先开通通道..." autocomplete="off" disabled />
+      <button id="btn-dc-send" type="button" disabled>发送</button>
+    </div>
+  </aside>
+
+  <script src="app.bundle.js"></script>
+</body>
+</html>

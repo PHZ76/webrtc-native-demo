@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>xrtc_sfu P0 自测</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <div class="brand">P0 自动化自测（同房间双 peer 互推互拉）</div>
+    <div class="meta">结果：<b id="result">RUNNING</b></div>
+  </header>
+  <!-- 媒体元素需要挂到 DOM 才能解码播放，网格对人眼隐藏但保持在文档中。 -->
+  <div id="grid" class="grid selftest-grid" aria-hidden="true"></div>
+  <pre id="detail" class="detail"></pre>
+  <script src="selftest.bundle.js"></script>
+</body>
+</html>

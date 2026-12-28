@@ -1,0 +1,18 @@
+# CMake 构建产物
+build/
+*.user
+
+# Node 依赖与日志（package-lock.json 需提交）
+server/node_modules/
+server/logs/
+npm-debug.log*
+
+# 前端 bundle 随仓库提交，部署时无需安装前端开发依赖；仅忽略调试 source map
+web/*.bundle.js.map
+
+# 本地历史录像数据，避免误提交
+recordings/
+
+# 本地临时文件
+*.tmp
+*.log
