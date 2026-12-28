@@ -14,7 +14,7 @@
   },
   "dependencies": {
     "express": "5.3.0",
-    "mediasoup": "3.32.2",
+    "mediasoup": "3.40.0",
     "sdp-transform": "3.0.0",
     "ws": "8.22.2"
   },
