@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WebRTC 直播预览</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --surface: rgba(255, 255, 255, 0.05);
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #e8eaef;
+      --muted: #8b92a6;
+      --accent: #5eead4;
+      --danger: #fb7185;
+      --warn: #fcd34d;
+      --radius: 14px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      display: flex;
+      justify-content: center;
+      padding: 1.5rem 1rem;
+    }
+
+    .app { width: 100%; max-width: 960px; }
+
+    header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+
+    h1 { font-size: 1.25rem; margin: 0; letter-spacing: -0.02em; }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+
+    .status.connecting .status-dot { background: var(--warn); animation: pulse 1s ease infinite; }
+    .status.live .status-dot { background: var(--accent); box-shadow: 0 0 10px rgba(94, 234, 212, 0.6); }
+    .status.error .status-dot { background: var(--danger); }
+
+    @keyframes pulse { 50% { opacity: 0.4; } }
+
+    .player-wrap {
+      position: relative;
+      background: #000;
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+    }
+
+    .player-wrap video.main {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+    }
+
+    .local-preview {
+      position: absolute;
+      right: 0.75rem;
+      bottom: 0.75rem;
+      width: 26%;
+      max-width: 220px;
+      aspect-ratio: 16 / 9;
+      background: #111;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      object-fit: cover;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+
+    .local-preview.hidden { display: none; }
+
+    .player-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+      background: #0a0c10;
+      transition: opacity 0.3s ease;
+      pointer-events: none;
+    }
+
+    .player-placeholder.hidden { opacity: 0; visibility: hidden; }
+
+    .stats-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin: 0.75rem 0;
+    }
+
+    .stat-chip {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.78rem;
+      font-family: ui-monospace, monospace;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .stat-chip b { color: var(--text); font-weight: 600; margin-left: 0.3rem; }
+    .stat-chip b.warn { color: var(--warn); }
+    .stat-chip b.ok { color: var(--accent); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.75rem;
+    }
+
+    button {
+      font-size: 0.88rem;
+      font-weight: 600;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      padding: 0.5rem 1.1rem;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: #14b8a6;
+      color: #04120f;
+    }
+
+    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .btn-ghost:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .dc-controls {
+      display: flex;
+      flex: 1 1 16rem;
+      gap: 0.45rem;
+      min-width: 0;
+    }
+
+    .dc-controls input {
+      min-width: 0;
+      flex: 1;
+      color: var(--text);
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.5rem 0.7rem;
+      font-size: 0.82rem;
+      font-family: ui-monospace, monospace;
+    }
+
+    #log {
+      margin: 0;
+      padding: 0.6rem 0.75rem;
+      max-height: 160px;
+      overflow: auto;
+      font-family: ui-monospace, monospace;
+      font-size: 0.72rem;
+      line-height: 1.55;
+      color: #a8b0c4;
+      background: rgba(0, 0, 0, 0.3);
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      word-break: break-word;
+    }
+
+    #log .ts { color: #64748b; margin-right: 0.35em; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <h1>实时画面预览</h1>
+      <div class="status ready" id="status" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="statusLabel">就绪</span>
+      </div>
+    </header>
+
+    <div class="player-wrap">
+      <video id="vid" class="main" playsinline autoplay controls muted></video>
+      <video id="localVid" class="local-preview hidden" playsinline autoplay muted></video>
+      <div class="player-placeholder" id="placeholder" aria-hidden="true">
+        <p>就绪，点击「开始观看」连接信令并开始播放（默认静音，可在播放器控件上取消静音）</p>
+      </div>
+    </div>
+
+    <div class="stats-strip" id="statsStrip" hidden>
+      <span class="stat-chip">码率<b id="stBitrate">--</b> kbps</span>
+      <span class="stat-chip">帧率<b id="stFps">--</b></span>
+      <span class="stat-chip">分辨率<b id="stRes">--</b></span>
+      <span class="stat-chip">丢包率<b id="stLoss">--</b></span>
+      <span class="stat-chip">RTT<b id="stRtt">--</b> ms</span>
+      <span class="stat-chip">抖动<b id="stJitter">--</b> ms</span>
+    </div>
+
+    <div class="controls">
+      <button type="button" class="btn-primary" id="btnStart">开始观看</button>
+      <button type="button" class="btn-ghost" id="btnStop" disabled>停止</button>
+      <div class="dc-controls">
+        <input id="dcInput" type="text" maxlength="4096" placeholder="DataChannel 自定义文本" disabled />
+        <button type="button" class="btn-ghost" id="btnDcSend" disabled>发送数据</button>
+      </div>
+    </div>
+
+    <pre id="log"></pre>
+  </div>
+
+  <script>
+    const STUN = { urls: 'stun:stun.l.google.com:19302' };
+
+    const logEl = document.getElementById('log');
+    const vid = document.getElementById('vid');
+    const localVid = document.getElementById('localVid');
+    const placeholder = document.getElementById('placeholder');
+    const btnStart = document.getElementById('btnStart');
+    const btnStop = document.getElementById('btnStop');
+    const statusEl = document.getElementById('status');
+    const statusLabel = document.getElementById('statusLabel');
+    const dcInput = document.getElementById('dcInput');
+    const btnDcSend = document.getElementById('btnDcSend');
+    const statsStrip = document.getElementById('statsStrip');
+
+    let ws = null;
+    let pc = null;
+    let sessionId = null;
+    let pendingRemoteIce = [];
+    let statsTimer = null;
+    let prevStats = null;
+    let localStream = null;
+    let dataChannel = null;
+
+    function ts() {
+      const d = new Date();
+      const p = (n) => String(n).padStart(2, '0');
+      return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+    }
+
+    function log(msg) {
+      const line = document.createElement('div');
+      const t = document.createElement('span');
+      t.className = 'ts';
+      t.textContent = ts() + ' ';
+      line.appendChild(t);
+      line.appendChild(document.createTextNode(String(msg)));
+      logEl.appendChild(line);
+      logEl.scrollTop = logEl.scrollHeight;
+    }
+
+    function setStatus(kind, label) {
+      statusEl.className = 'status ' + kind;
+      statusLabel.textContent = label;
+    }
+
+    function teardown() {
+      if (statsTimer) {
+        clearInterval(statsTimer);
+        statsTimer = null;
+      }
+      if (dataChannel) {
+        try { dataChannel.close(); } catch (e) {}
+        dataChannel = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach((track) => track.stop());
+        localStream = null;
+      }
+      localVid.srcObject = null;
+      localVid.classList.add('hidden');
+      if (pc) {
+        try { pc.close(); } catch (e) {}
+        pc = null;
+      }
+      if (ws) {
+        const sock = ws;
+        ws = null;
+        sock.onclose = null;
+        try { sock.close(); } catch (e) {}
+      }
+      sessionId = null;
+      pendingRemoteIce = [];
+      vid.srcObject = null;
+      placeholder.classList.remove('hidden');
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      dcInput.disabled = true;
+      btnDcSend.disabled = true;
+      setStatus('ready', '就绪');
+      statsStrip.hidden = true;
+      prevStats = null;
+    }
+
+    function wsUrl() {
+      const p = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return p + '//' + location.host + '/ws';
+    }
+
+    async function addRemoteIce(init) {
+      if (init === null) {
+        log('对端 ICE 收集结束');
+        return;
+      }
+      if (!pc || !pc.remoteDescription) {
+        pendingRemoteIce.push(init);
+        log('缓存对端 ICE');
+        return;
+      }
+      try {
+        await pc.addIceCandidate(init);
+      } catch (e) {
+        log('addIceCandidate: ' + e);
+      }
+    }
+
+    async function flushPendingRemoteIce() {
+      const pending = pendingRemoteIce;
+      pendingRemoteIce = [];
+      for (const init of pending) {
+        await addRemoteIce(init);
+      }
+    }
+
+    // 上行视频编码参数：锁定高码率、禁止降分辨率。xrtc 接收侧暂不回 REMB/TWCC
+    // 反馈，浏览器发送端拿不到带宽估计会长期停在起步码率（画面发糊的主因），
+    // 这里直接给足码率上限并锁定分辨率。
+    async function tuneVideoSender(sender) {
+      try {
+        const params = sender.getParameters();
+        if (!params.encodings || params.encodings.length === 0) {
+          params.encodings = [{}];
+        }
+        params.encodings.forEach((enc) => {
+          enc.maxBitrate = 2500000;         // 2.5 Mbps
+          enc.scaleResolutionDownBy = 1.0;  // 不缩分辨率
+          enc.maxFramerate = 30;
+        });
+        await sender.setParameters(params);
+        if (sender.track) {
+          sender.track.contentHint = 'detail'; // 优先保分辨率
+        }
+        if (typeof sender.setDegradationPreference === 'function') {
+          try { await sender.setDegradationPreference('maintain-resolution'); } catch (e) {}
+        }
+        log('上行视频参数: maxBitrate=2.5Mbps, 720p30, maintain-resolution');
+      } catch (e) {
+        log('上行视频 setParameters 失败: ' + e);
+      }
+    }
+
+    // Offer-first：setRemoteDescription 已按 m 行建好 transceiver。
+    // 必须 replaceTrack 复用它们；事后 addTrack 会再加一条进不了 Answer 的 transceiver，浏览器也就不会上行。
+    async function attachLocalTracks(peer, stream) {
+      if (!peer || !stream) {
+        return;
+      }
+      const unused = stream.getTracks().slice();
+      for (const tr of peer.getTransceivers()) {
+        if (tr.stopped || tr.currentDirection === 'stopped') {
+          continue;
+        }
+        const kind = (tr.receiver.track && tr.receiver.track.kind) ||
+          (tr.sender.track && tr.sender.track.kind);
+        if (!kind) {
+          continue;
+        }
+        const idx = unused.findIndex((t) => t.kind === kind);
+        if (idx < 0) {
+          continue;
+        }
+        const track = unused.splice(idx, 1)[0];
+        try {
+          await tr.sender.replaceTrack(track);
+          if (tr.direction === 'recvonly' || tr.direction === 'inactive') {
+            tr.direction = 'sendrecv';
+          }
+          if (track.kind === 'video') {
+            tuneVideoSender(tr.sender);
+          }
+          log('已绑定本地上行轨道: ' + kind + ' mid=' + (tr.mid || '-') +
+            ' direction=' + tr.direction);
+        } catch (e) {
+          unused.unshift(track);
+          log('replaceTrack(' + kind + ') 失败: ' + e);
+        }
+      }
+      unused.forEach((track) => {
+        peer.addTrack(track, stream);
+        log('无匹配 transceiver，addTrack: ' + track.kind);
+      });
+    }
+
+    vid.addEventListener('playing', () => {
+      placeholder.classList.add('hidden');
+      setStatus('live', '播放中');
+    });
+
+    vid.addEventListener('emptied', () => {
+      placeholder.classList.remove('hidden');
+    });
+
+    function updateDataChannelControls() {
+      const open = !!dataChannel && dataChannel.readyState === 'open';
+      dcInput.disabled = !open;
+      btnDcSend.disabled = !open;
+    }
+
+    function bindDataChannel(channel) {
+      dataChannel = channel;
+      log('DataChannel 已收到: ' + channel.label + '（' + channel.readyState + '）');
+      channel.onopen = () => {
+        log('DataChannel 已打开: ' + channel.label);
+        updateDataChannelControls();
+      };
+      channel.onclose = () => {
+        log('DataChannel 已关闭');
+        updateDataChannelControls();
+      };
+      channel.onerror = () => log('DataChannel 错误');
+      channel.onmessage = (event) => {
+        log('DataChannel 收到: ' + (typeof event.data === 'string' ? event.data : '[binary ' + event.data.size + ' bytes]'));
+      };
+      updateDataChannelControls();
+    }
+
+    function sendDataChannelText() {
+      if (!dataChannel || dataChannel.readyState !== 'open') {
+        log('DataChannel 尚未打开');
+        updateDataChannelControls();
+        return;
+      }
+      const value = dcInput.value;
+      if (!value) return;
+      try {
+        dataChannel.send(value);
+        log('DataChannel 已发送: ' + value);
+        dcInput.value = '';
+      } catch (e) {
+        log('DataChannel 发送失败: ' + e);
+      }
+    }
+
+    btnDcSend.onclick = sendDataChannelText;
+    dcInput.addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') sendDataChannelText();
+    });
+
+    function setChip(id, text, cls) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = cls || '';
+    }
+
+    async function pollStats() {
+      if (!pc) return;
+      try {
+        const stats = await pc.getStats();
+        let videoInbound = null;
+        let videoRemote = null;
+        let videoOutbound = null;
+        let audioOutbound = null;
+        let nominatedPair = null;
+        stats.forEach((report) => {
+          if (report.type === 'inbound-rtp' && report.kind === 'video') {
+            if (!videoInbound || (report.packetsReceived || 0) >= (videoInbound.packetsReceived || 0)) {
+              videoInbound = report;
+            }
+          }
+          if (report.type === 'remote-inbound-rtp' && report.kind === 'video') {
+            videoRemote = report;
+          }
+          if (report.type === 'outbound-rtp' && report.kind === 'video') {
+            videoOutbound = report;
+          }
+          if (report.type === 'outbound-rtp' && report.kind === 'audio') {
+            audioOutbound = report;
+          }
+          if (report.type === 'candidate-pair' && report.nominated) {
+            nominatedPair = report;
+          }
+        });
+        if (!videoInbound) return;
+
+        const now = performance.now();
+        const bytes = videoInbound.bytesReceived || 0;
+        const lost = videoInbound.packetsLost || 0;
+        const received = videoInbound.packetsReceived || 0;
+
+        if (prevStats) {
+          const elapsedSec = Math.max(0.001, (now - prevStats.time) / 1000);
+          const kbps = ((bytes - prevStats.bytes) * 8) / elapsedSec / 1000;
+          setChip('stBitrate', kbps.toFixed(0));
+        }
+        setChip('stFps', videoInbound.framesPerSecond != null ? Number(videoInbound.framesPerSecond).toFixed(1) : '--');
+        setChip('stRes', (videoInbound.frameWidth || '--') + 'x' + (videoInbound.frameHeight || '--'));
+
+        const totalExpected = received + lost;
+        const lossRate = totalExpected > 0 ? (lost / totalExpected) * 100 : 0;
+        setChip('stLoss', lossRate.toFixed(2) + '%', lossRate > 1 ? 'warn' : 'ok');
+
+        setChip('stRtt', videoRemote && videoRemote.roundTripTime != null
+          ? (videoRemote.roundTripTime * 1000).toFixed(1) : '--');
+        setChip('stJitter', videoInbound.jitter != null ? (videoInbound.jitter * 1000).toFixed(1) : '--');
+
+        // 上行（Chrome→Demo）诊断：把 outbound-rtp / remote-inbound / candidate-pair
+        // 的关键字段每秒回传给 demo 信令服器，落进 demo 日志文件，便于离线对齐分析。
+        // qualityLimitationReason 是区分"Chrome 自己降帧(cpu)"与"被反馈压带宽(bandwidth)"的决定性字段。
+        if (ws && ws.readyState === WebSocket.OPEN && videoOutbound) {
+          const out = {
+            type: 'stats',
+            t: Date.now(),
+            outFps: videoOutbound.framesPerSecond != null ? videoOutbound.framesPerSecond : null,
+            outBytes: videoOutbound.bytesSent || 0,
+            outFrames: videoOutbound.framesSent || 0,
+            outKeyFrames: videoOutbound.keyFramesEncoded || 0,
+            outW: videoOutbound.frameWidth || 0,
+            outH: videoOutbound.frameHeight || 0,
+            enc: videoOutbound.encoderImplementation || '',
+            qlr: videoOutbound.qualityLimitationReason || 'none',
+            qld: videoOutbound.qualityLimitationDurations || null,
+            pli: videoOutbound.pliCount || 0,
+            nack: videoOutbound.nackCount || 0,
+            fir: videoOutbound.firCount || 0,
+            retransBytes: videoOutbound.retransmittedBytesSent || 0,
+            targetBitrate: videoOutbound.targetBitrate || 0,
+            // remote-inbound：对端（demo）回 SR RR 里报告的视角——rtt/fractionLost/jitter。
+            rrRtt: videoRemote && videoRemote.roundTripTime != null ? videoRemote.roundTripTime : null,
+            rrLoss: videoRemote && videoRemote.fractionLost != null ? videoRemote.fractionLost : null,
+            rrJitter: videoRemote && videoRemote.jitter != null ? videoRemote.jitter : null,
+            pairRtt: nominatedPair && nominatedPair.currentRoundTripTime != null ? nominatedPair.currentRoundTripTime : null,
+            pairAvailOut: nominatedPair && nominatedPair.availableOutgoingBitrate != null ? nominatedPair.availableOutgoingBitrate : null,
+            inFps: videoInbound.framesPerSecond != null ? videoInbound.framesPerSecond : null,
+            inBytes: bytes,
+            audioOutBytes: audioOutbound ? (audioOutbound.bytesSent || 0) : 0
+          };
+          try { ws.send(JSON.stringify(out)); } catch (e) {}
+        }
+
+        prevStats = { time: now, bytes };
+      } catch (e) {
+        // ignore
+      }
+    }
+
+    function startStatsPolling() {
+      if (statsTimer) clearInterval(statsTimer);
+      prevStats = null;
+      statsStrip.hidden = false;
+      pollStats();
+      statsTimer = setInterval(pollStats, 1000);
+    }
+
+    btnStop.onclick = () => {
+      teardown();
+      log('已停止');
+    };
+
+    btnStart.onclick = async function () {
+      teardown();
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      setStatus('connecting', '连接中…');
+      localStream = new MediaStream();
+      // 采集轨道状态监听：多 tab 共用摄像头时，一个 tab 关闭可能导致另一个
+      // tab 的 track 被驱动层停摆（mute/ended），直接在日志里可见。
+      const watchTrack = (track, tag) => {
+        track.onmute = () => log(tag + ' track 被 mute（采集停摆）');
+        track.onunmute = () => log(tag + ' track 恢复（unmute）');
+        track.onended = () => log(tag + ' track 已 ended');
+      };
+      try {
+        const videoStream = await navigator.mediaDevices.getUserMedia({
+          // 显式约束 720p30：不加约束时 Chrome 默认只给 640x480，网格窗口放大后发糊。
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30 } },
+          audio: false
+        });
+        videoStream.getVideoTracks().forEach((track) => {
+          watchTrack(track, '视频');
+          localStream.addTrack(track);
+        });
+        localVid.srcObject = videoStream;
+        localVid.classList.remove('hidden');
+        log('已获取本地摄像头（720p30，右下角回显），将上行推送到 Demo');
+      } catch (e) {
+        log('未获取摄像头: ' + e.name);
+      }
+      try {
+        const audioStream = await navigator.mediaDevices.getUserMedia({ video: false, audio: true });
+        audioStream.getAudioTracks().forEach((track) => {
+          watchTrack(track, '音频');
+          localStream.addTrack(track);
+        });
+        log('已获取本地麦克风，将上行推送到 Demo');
+      } catch (e) {
+        log('未获取麦克风: ' + e.name);
+      }
+      if (localStream.getTracks().length === 0) {
+        localStream = null;
+        log('没有可用本地采集设备，将仅接收 Demo 下行媒体');
+      }
+      log('WebSocket: ' + wsUrl());
+
+      ws = new WebSocket(wsUrl());
+
+      ws.onopen = () => {
+        log('WebSocket 已打开，发送 watch');
+        ws.send(JSON.stringify({ type: 'watch' }));
+      };
+
+      ws.onerror = () => {
+        log('WebSocket 错误');
+        setStatus('error', '连接失败');
+        btnStart.disabled = false;
+        btnStop.disabled = true;
+      };
+
+      ws.onclose = () => {
+        log('WebSocket 已关闭');
+        teardown();
+        setStatus('ready', '已断开');
+      };
+
+      ws.onmessage = async (ev) => {
+        let msg;
+        try {
+          msg = JSON.parse(ev.data);
+        } catch (e) {
+          log('收到无效 JSON');
+          return;
+        }
+
+        if (msg.type === 'error') {
+          log('错误: ' + (msg.message || ''));
+          setStatus('error', '错误');
+          btnStart.disabled = false;
+          return;
+        }
+
+        if (msg.type === 'offer') {
+          sessionId = msg.sessionId;
+          log('收到 offer，会话 ' + sessionId);
+          if (pc) {
+            try { pc.close(); } catch (e) {}
+            pc = null;
+          }
+          pc = new RTCPeerConnection({ iceServers: [STUN] });
+
+          pc.ontrack = (e) => {
+            log('媒体轨道: ' + e.track.kind);
+            vid.srcObject = e.streams[0];
+          };
+
+          pc.ondatachannel = (event) => bindDataChannel(event.channel);
+
+          startStatsPolling();
+
+          pc.onicecandidate = (e) => {
+            if (!sessionId || !ws || ws.readyState !== WebSocket.OPEN) return;
+            if (e.candidate) {
+              ws.send(JSON.stringify({
+                type: 'ice',
+                sessionId,
+                candidate: e.candidate.candidate,
+                sdpMid: e.candidate.sdpMid,
+                sdpMLineIndex: e.candidate.sdpMLineIndex
+              }));
+            }
+          };
+
+          pc.onconnectionstatechange = () => {
+            log('PeerConnection: ' + pc.connectionState);
+            if (pc.connectionState === 'failed' || pc.connectionState === 'disconnected') {
+              setStatus('error', pc.connectionState);
+            }
+          };
+
+          await pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
+          await flushPendingRemoteIce();
+          await attachLocalTracks(pc, localStream);
+          const ans = await pc.createAnswer();
+          await pc.setLocalDescription(ans);
+          ws.send(JSON.stringify({ type: 'answer', sessionId, sdp: ans.sdp }));
+          log('已发送 answer');
+          return;
+        }
+
+        if (msg.type === 'ice') {
+          await addRemoteIce(msg.init);
+        }
+      };
+    };
+
+    // 自动化复现入口：?autostart=1 时页面加载后自动点「开始观看」。
+    if (new URLSearchParams(location.search).get('autostart') === '1') {
+      btnStart.onclick();
+    }
+  </script>
+</body>
+</html>
