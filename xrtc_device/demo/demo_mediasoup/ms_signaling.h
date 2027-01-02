@@ -21,7 +21,7 @@ typedef struct MsSignaling MsSignaling;
 typedef void (*MsSignalingNotifyFn)(const char *event, const char *data_json,
                                     void *user);
 
-/// @brief 创建信令客户端（owned）。url 形如 "ws://127.0.0.1:3000/ws"
+/// @brief 创建信令客户端（owned）。url 形如 "ws://127.0.0.1:28000/ws"
 /// （host 仅支持 IPv4 文本或 localhost；本 demo 不引入 DNS 解析）。
 MsSignaling *ms_signaling_create(const char *url);
 void ms_signaling_destroy(MsSignaling *s);

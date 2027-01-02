@@ -44,7 +44,7 @@ typedef struct CliArgs {
 } CliArgs;
 
 static void print_usage(const char *prog) {
-    printf("用法: %s [--server ws://ip:3000/ws] [--room test] [--name c1]\n"
+    printf("用法: %s [--server ws://ip:28000/ws] [--room test] [--name c1]\n"
            "          [--role pub|sub|both] [--token xrtc] [--file x.mp4]\n"
            "          [--no-video] [--no-audio] [--watch name]...\n"
            "          [--duration 秒]\n",
@@ -105,7 +105,7 @@ int main(int argc, char **argv) {
     CliArgs args;
     memset(&args, 0, sizeof(args));
     copy_arg(args.server, sizeof(args.server),
-             arg_value(argc, argv, "--server", "ws://127.0.0.1:3000/ws"));
+             arg_value(argc, argv, "--server", "ws://127.0.0.1:28000/ws"));
     copy_arg(args.room, sizeof(args.room),
              arg_value(argc, argv, "--room", "test"));
     copy_arg(args.name, sizeof(args.name),

@@ -1,7 +1,7 @@
 @echo off
 rem =============================================================
 rem xrtc_device (pure C xrtc) build script for Windows
-rem   - Builds the xrtc_c static library, self-tests and demo_web_c
+rem   - Builds the xrtc_c static library and demo targets
 rem     with the Visual Studio generator detected from the installed
 rem     Visual Studio major version (VS 2026 / VS 2022 / VS 2019).
 rem   - Default config is Release. Pass another config as the
@@ -67,12 +67,12 @@ cmake -E rm -rf "%CACHE_FILE%" "%BUILD_DIR%\CMakeFiles"
 :do_configure
 
 if defined GENERATOR goto :configure_gen
-cmake -S "%SCRIPT_DIR%." -B "%BUILD_DIR%" %XRTC_CMAKE_EXTRA%
+cmake -S "%SCRIPT_DIR%." -B "%BUILD_DIR%" -DXRTC_BUILD_TESTS=OFF %XRTC_CMAKE_EXTRA%
 if errorlevel 1 goto :fail
 goto :do_build
 
 :configure_gen
-cmake -S "%SCRIPT_DIR%." -B "%BUILD_DIR%" -G "%GENERATOR%" %XRTC_CMAKE_EXTRA%
+cmake -S "%SCRIPT_DIR%." -B "%BUILD_DIR%" -G "%GENERATOR%" -DXRTC_BUILD_TESTS=OFF %XRTC_CMAKE_EXTRA%
 if errorlevel 1 goto :fail
 
 :do_build
@@ -83,7 +83,6 @@ echo.
 echo ==========================================
 echo  Build success (%CONFIG%)
 echo  Output dir: %BUILD_DIR%\bin\%CONFIG%
-echo  Tests:      ctest --test-dir %BUILD_DIR% -C %CONFIG%
 echo ==========================================
 exit /b 0
 

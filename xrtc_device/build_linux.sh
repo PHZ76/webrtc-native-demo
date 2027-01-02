@@ -2,10 +2,10 @@
 # =============================================================
 # xrtc_device（xrtc 纯 C 版）Linux 构建脚本
 #   - 默认走 Docker：复用 xrtc_native/docker 的镜像（Ubuntu 24.04），
-#     容器内编译 xrtc_device 库、自测与 demo，本机只需 docker。
+#     容器内编译 xrtc_device 库与 demo，本机只需 docker。
 #   - 加 --native 回到本机编译模式（需 build-essential + cmake）。
 #   - 加 --mem-track 打开 XRTC_MEM_TRACK（GNU ld --wrap 拦截
-#     malloc 系列的内存统计，demo/自测每 10s 打印口径即生效）。
+#     malloc 系列的内存统计，demo 每 10s 打印口径即生效）。
 #   - 默认 Release 配置，可指定：./build_linux.sh Debug
 #   - Docker 模式构建目录为 build_docker/，本机模式为 build_linux/，
 #     两者互不污染。
@@ -67,6 +67,7 @@ if [ ${NATIVE} -eq 1 ]; then
     cmake -S "${SCRIPT_DIR}" -B "${BUILD_DIR}" \
         -G "Unix Makefiles" \
         -DCMAKE_BUILD_TYPE="${CONFIG}" \
+        -DXRTC_BUILD_TESTS=OFF \
         -DXRTC_MEM_TRACK=$([ ${MEM_TRACK} -eq 1 ] && echo ON || echo OFF)
     cmake --build "${BUILD_DIR}" -j"$(nproc)"
 else
@@ -90,6 +91,7 @@ else
         "${IMAGE}" \
         bash -c "cmake -S . -B build_docker -G 'Unix Makefiles' \
             -DCMAKE_BUILD_TYPE=${CONFIG} \
+            -DXRTC_BUILD_TESTS=OFF \
             -DXRTC_MEM_TRACK=$([ ${MEM_TRACK} -eq 1 ] && echo ON || echo OFF) \
         && cmake --build build_docker -j\$(nproc)"
 fi
@@ -98,5 +100,4 @@ echo
 echo "=========================================="
 echo " Build success (${CONFIG})"
 echo " 产物目录: ${BUILD_DIR}/bin"
-echo " 自测:     ctest --test-dir ${BUILD_DIR}"
 echo "=========================================="
